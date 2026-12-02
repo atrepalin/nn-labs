@@ -14,6 +14,7 @@ from torch.utils.data import DataLoader
 
 TensorPair: TypeAlias = tuple[torch.Tensor, torch.Tensor]
 DeviceLikeType: TypeAlias = Union[str, torch.device, int]
+BatchItem: TypeAlias = torch.tensor | tuple[torch.Tensor, ...]
 
 os.environ["LT_CLOUD"] = "0"
 
@@ -82,8 +83,8 @@ class LitModel(L.LightningModule):
 
     def fit(
         self,
-        train_loader: DataLoader[TensorPair],
-        validation_loader: DataLoader[TensorPair],
+        train_loader: DataLoader[BatchItem],
+        validation_loader: DataLoader[BatchItem],
         epochs: int = 20,
         patience: int = 3,
     ):
@@ -142,7 +143,7 @@ class LitModel(L.LightningModule):
 
         return metrics_df
 
-    def test(self, test_loader: DataLoader[TensorPair]):
+    def test(self, test_loader: DataLoader[BatchItem]):
         """Тестирование модели на тестовом датасете."""
         return self.trainer.test(self, dataloaders=test_loader, verbose=False)
 
@@ -150,7 +151,7 @@ class LitModel(L.LightningModule):
         """Возвращает логиты модели для входного батча."""
         return self.model(x)
 
-    def _shared_step(self, batch: TensorPair) -> TensorPair:
+    def _shared_step(self, batch: BatchItem) -> TensorPair:
         """Выполняет общий прямой проход и вычисляет loss и accuracy."""
 
         features, labels = batch
@@ -160,7 +161,7 @@ class LitModel(L.LightningModule):
 
         return loss, accuracy
 
-    def training_step(self, batch: TensorPair, batch_idx: int) -> torch.Tensor:
+    def training_step(self, batch: BatchItem, batch_idx: int) -> torch.Tensor:
         """Вычисляет loss и логирует метрики на обучающем батче."""
         loss, accuracy = self._shared_step(batch)
 
@@ -183,7 +184,7 @@ class LitModel(L.LightningModule):
 
         return loss
 
-    def validation_step(self, batch: TensorPair, batch_idx: int) -> None:
+    def validation_step(self, batch: BatchItem, batch_idx: int) -> None:
         """Вычисляет и логирует метрики на validation-батче."""
         loss, accuracy = self._shared_step(batch)
 
@@ -204,7 +205,7 @@ class LitModel(L.LightningModule):
             batch_size=batch[1].size(0),
         )
 
-    def test_step(self, batch: TensorPair, batch_idx: int) -> None:
+    def test_step(self, batch: BatchItem, batch_idx: int) -> None:
         """Вычисляет и логирует метрики на тестовом батче."""
         loss, accuracy = self._shared_step(batch)
 
